@@ -1,10 +1,20 @@
 package com.example.data
 
 import androidx.annotation.DrawableRes
+import java.time.LocalDate
+import java.time.LocalTime
 
 enum class GlassStyle(val label: String) {
     LIGHT("Light Frosted"),
     DARK("Dark Frosted")
+}
+
+enum class WidgetFontStyle(val label: String) {
+    GEOMETRIC("Jakarta"),
+    CONDENSED("Bebas"),
+    EDITORIAL("Playfair"),
+    TECH("Grotesk"),
+    ARABIC("Amiri العربية")
 }
 
 enum class AppTab(val label: String) {
@@ -18,6 +28,9 @@ enum class WidgetCategory(val label: String) {
     POPULAR("Popular"),
     ALL("All"),
     NEW("New"),
+    ISLAMIC("Islamic"),
+    PROGRESS("Progress"),
+    SYSTEM("System"),
     CLOCK("Clock"),
     DIGITAL("Digital"),
     DATE("Date"),
@@ -29,7 +42,10 @@ enum class WidgetCategory(val label: String) {
 enum class GlanceTarget {
     CLOCK,
     BATTERY,
-    QUOTE
+    QUOTE,
+    ISLAMIC,
+    PROGRESS,
+    SYSTEM
 }
 
 enum class WidgetKind(
@@ -81,11 +97,53 @@ enum class WidgetKind(
         categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.DATE),
         glanceTarget = GlanceTarget.CLOCK
     ),
+    PRAYER_TIMES(
+        title = "Prayer Times",
+        isWide = true,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.ISLAMIC),
+        glanceTarget = GlanceTarget.ISLAMIC
+    ),
+    HIJRI_DATE(
+        title = "Hijri Calendar",
+        isWide = false,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.ISLAMIC, WidgetCategory.DATE),
+        glanceTarget = GlanceTarget.ISLAMIC
+    ),
+    CUSTOM_COUNTDOWN(
+        title = "Countdown",
+        isWide = false,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.PROGRESS, WidgetCategory.DATE),
+        glanceTarget = GlanceTarget.PROGRESS
+    ),
+    DAILY_ADHKAR(
+        title = "Daily Adhkar",
+        isWide = true,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.ISLAMIC, WidgetCategory.QUOTES),
+        glanceTarget = GlanceTarget.ISLAMIC
+    ),
+    YEAR_PROGRESS(
+        title = "Year Progress",
+        isWide = true,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.PROGRESS),
+        glanceTarget = GlanceTarget.PROGRESS
+    ),
+    STORAGE_SYSTEM(
+        title = "Storage & Battery",
+        isWide = true,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.SYSTEM, WidgetCategory.BATTERY),
+        glanceTarget = GlanceTarget.SYSTEM
+    ),
     BATTERY_STATUS(
         title = "Battery Glass",
         isWide = true,
         isNew = true,
-        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.BATTERY),
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.BATTERY, WidgetCategory.SYSTEM),
         glanceTarget = GlanceTarget.BATTERY
     ),
     DAILY_QUOTE(
@@ -155,7 +213,7 @@ enum class WidgetKind(
         title = "Battery Ring",
         isWide = false,
         isNew = false,
-        categories = setOf(WidgetCategory.ALL, WidgetCategory.BATTERY),
+        categories = setOf(WidgetCategory.ALL, WidgetCategory.BATTERY, WidgetCategory.SYSTEM),
         glanceTarget = GlanceTarget.BATTERY
     ),
     MUSIC_COVER(
@@ -172,7 +230,16 @@ data class WidgetSettings(
     val opacity: Float = 0.25f, // 0.10f .. 0.60f
     val cornerRadiusDp: Int = 24, // 8 .. 36
     val tintColorArgb: Long = 0xFFFFFFFF,
+    val fontStyle: WidgetFontStyle = WidgetFontStyle.GEOMETRIC,
+    val borderGlowIntensity: Float = 0.65f, // 0.0f .. 1.0f
+    val arabicDigits: Boolean = false,
+    val hijriOffsetDays: Int = 0, // -2 .. +2
+    val countdownTitle: String = "Ramadan",
+    val countdownTargetEpochDay: Long = LocalDate.now().plusDays(45).toEpochDay(),
+    val activeAdhkarIndex: Int = 0,
     val activeClockKind: WidgetKind = WidgetKind.CLOCK_BOLD,
+    val activeIslamicKind: WidgetKind = WidgetKind.PRAYER_TIMES,
+    val activeProgressKind: WidgetKind = WidgetKind.YEAR_PROGRESS,
     val use24HourFormat: Boolean = false,
     val quoteText: String = "Simplicity is the ultimate sophistication.",
     val quoteAuthor: String = "Leonardo da Vinci",
@@ -185,6 +252,26 @@ data class WidgetSettings(
 data class BatterySnapshot(
     val levelPercent: Int = 84,
     val isCharging: Boolean = false
+)
+
+data class StorageSnapshot(
+    val usedGb: Float = 42.6f,
+    val totalGb: Float = 128.0f,
+    val freeGb: Float = 85.4f,
+    val usedPercent: Int = 33
+)
+
+data class AdhkarEntry(
+    val arabicText: String,
+    val translation: String,
+    val source: String,
+    val category: String
+)
+
+data class PrayerSlot(
+    val nameEn: String,
+    val nameAr: String,
+    val time: LocalTime
 )
 
 enum class IconPackCategory(val label: String) {

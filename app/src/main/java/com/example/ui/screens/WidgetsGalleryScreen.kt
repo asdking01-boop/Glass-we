@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BatterySnapshot
+import com.example.data.StorageSnapshot
 import com.example.data.WidgetCategory
 import com.example.data.WidgetKind
 import com.example.data.WidgetSettings
@@ -47,6 +48,7 @@ fun WidgetsGalleryScreen(
     nowTime: LocalTime,
     nowDate: LocalDate,
     battery: BatterySnapshot,
+    storage: StorageSnapshot,
     onSelectCategory: (WidgetCategory) -> Unit,
     onSelectWidget: (WidgetKind) -> Unit,
     modifier: Modifier = Modifier
@@ -91,6 +93,7 @@ fun WidgetsGalleryScreen(
                     nowTime = nowTime,
                     nowDate = nowDate,
                     battery = battery,
+                    storage = storage,
                     onClick = { onSelectWidget(widget) }
                 )
             }
@@ -105,6 +108,7 @@ private fun WidgetGalleryTile(
     nowTime: LocalTime,
     nowDate: LocalDate,
     battery: BatterySnapshot,
+    storage: StorageSnapshot,
     onClick: () -> Unit
 ) {
     val cardModifier = if (kind.isWide) {
@@ -115,7 +119,7 @@ private fun WidgetGalleryTile(
         } else {
             Modifier
                 .fillMaxWidth()
-                .height(166.dp)
+                .height(172.dp)
         }
     } else {
         Modifier
@@ -140,6 +144,7 @@ private fun WidgetGalleryTile(
                 nowTime = nowTime,
                 nowDate = nowDate,
                 battery = battery,
+                storage = storage,
                 isOnWallpaper = false,
                 modifier = Modifier.fillMaxSize()
             )

@@ -31,6 +31,19 @@ val SpaceGroteskFamily = FontFamily(
     Font(R.font.space_grotesk, FontWeight.Bold)
 )
 
+val AmiriFamily = FontFamily(
+    Font(R.font.amiri, FontWeight.Normal),
+    Font(R.font.amiri, FontWeight.Bold)
+)
+
+fun com.example.data.WidgetFontStyle.toFontFamily(): FontFamily = when (this) {
+    com.example.data.WidgetFontStyle.GEOMETRIC -> PlusJakartaSansFamily
+    com.example.data.WidgetFontStyle.CONDENSED -> BebasNeueFamily
+    com.example.data.WidgetFontStyle.EDITORIAL -> PlayfairDisplayFamily
+    com.example.data.WidgetFontStyle.TECH -> SpaceGroteskFamily
+    com.example.data.WidgetFontStyle.ARABIC -> AmiriFamily
+}
+
 val GlassifyTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = BebasNeueFamily,

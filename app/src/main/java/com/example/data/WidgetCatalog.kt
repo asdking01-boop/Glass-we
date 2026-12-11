@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.R
+import java.time.LocalTime
 
 object WidgetCatalog {
 
@@ -11,6 +12,110 @@ object WidgetCatalog {
         "Stay hungry, stay focused, build daily." to "Daily Mantra",
         "Less noise. More intention." to "Minimalist Note"
     )
+
+    val dailyAdhkar: List<AdhkarEntry> = listOf(
+        AdhkarEntry(
+            arabicText = "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",
+            translation = "Verily, in the remembrance of Allah do hearts find rest.",
+            source = "سورة الرعد • ٢٨",
+            category = "قرآن كريم"
+        ),
+        AdhkarEntry(
+            arabicText = "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا",
+            translation = "For indeed, with hardship comes ease.",
+            source = "سورة الشرح • ٥-٦",
+            category = "قرآن كريم"
+        ),
+        AdhkarEntry(
+            arabicText = "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ",
+            translation = "Our Lord, grant us good in this world and good in the Hereafter.",
+            source = "سورة البقرة • ٢٠١",
+            category = "دعاء قرآني"
+        ),
+        AdhkarEntry(
+            arabicText = "كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ",
+            translation = "Two phrases light on the tongue, heavy on the scale: SubhanAllahi wa bihamdihi, SubhanAllahil-Azim.",
+            source = "متفق عليه",
+            category = "حديث شريف"
+        ),
+        AdhkarEntry(
+            arabicText = "اللَّهُمَّ بِكَ أَصْبَحْنَا وَبِكَ أَمْسَيْنَا وَبِكَ نَحْيَا وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ",
+            translation = "O Allah, by You we enter the morning and evening, by You we live and die.",
+            source = "أذكار الصباح",
+            category = "أذكار الصباح"
+        ),
+        AdhkarEntry(
+            arabicText = "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ",
+            translation = "We have reached the evening and unto Allah belongs all sovereignty.",
+            source = "أذكار المساء",
+            category = "أذكار المساء"
+        ),
+        AdhkarEntry(
+            arabicText = "حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+            translation = "Allah is sufficient for me; there is no deity except Him. On Him I rely.",
+            source = "سورة التوبة • ١٢٩",
+            category = "أذكار يومية"
+        ),
+        AdhkarEntry(
+            arabicText = "خَيْرُ النَّاسِ أَنْفَعُهُمْ لِلنَّاسِ",
+            translation = "The best of people are those most beneficial to others.",
+            source = "حديث حسن",
+            category = "حديث شريف"
+        )
+    )
+
+    val defaultPrayerSchedule: List<PrayerSlot> = listOf(
+        PrayerSlot(nameEn = "Fajr", nameAr = "الفجر", time = LocalTime.of(5, 12)),
+        PrayerSlot(nameEn = "Sunrise", nameAr = "الشروق", time = LocalTime.of(6, 36)),
+        PrayerSlot(nameEn = "Dhuhr", nameAr = "الظهر", time = LocalTime.of(12, 24)),
+        PrayerSlot(nameEn = "Asr", nameAr = "العصر", time = LocalTime.of(15, 42)),
+        PrayerSlot(nameEn = "Maghrib", nameAr = "المغرب", time = LocalTime.of(18, 14)),
+        PrayerSlot(nameEn = "Isha", nameAr = "العشاء", time = LocalTime.of(19, 44))
+    )
+
+    val hijriMonthsAr: List<String> = listOf(
+        "مُحَرَّم",
+        "صَفَر",
+        "رَبِيع الأَوَّل",
+        "رَبِيع الثَّانِي",
+        "جُمَادَى الأُولَى",
+        "جُمَادَى الآخِرَة",
+        "رَجَب",
+        "شَعْبَان",
+        "رَمَضَان",
+        "شَوَّال",
+        "ذُو القَعْدَة",
+        "ذُو الحِجَّة"
+    )
+
+    val hijriMonthsEn: List<String> = listOf(
+        "Muharram",
+        "Safar",
+        "Rabi' I",
+        "Rabi' II",
+        "Jumada I",
+        "Jumada II",
+        "Rajab",
+        "Sha'ban",
+        "Ramadan",
+        "Shawwal",
+        "Dhu al-Qi'dah",
+        "Dhu al-Hijjah"
+    )
+
+    fun formatDigits(input: String, useArabicDigits: Boolean): String {
+        if (!useArabicDigits) return input
+        val arabicIndic = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
+        return buildString(input.length) {
+            for (ch in input) {
+                if (ch in '0'..'9') {
+                    append(arabicIndic[ch - '0'])
+                } else {
+                    append(ch)
+                }
+            }
+        }
+    }
 
     val wallpapers: List<GlassWallpaper> = listOf(
         GlassWallpaper(

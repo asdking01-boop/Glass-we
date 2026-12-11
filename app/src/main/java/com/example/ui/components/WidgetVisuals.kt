@@ -46,8 +46,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.BatterySnapshot
+import com.example.data.StorageSnapshot
+import com.example.data.WidgetCatalog
 import com.example.data.WidgetKind
 import com.example.data.WidgetSettings
+import com.example.ui.theme.AmiriFamily
 import com.example.ui.theme.BebasNeueFamily
 import com.example.ui.theme.CrimsonSecondHand
 import com.example.ui.theme.MintEmerald
@@ -55,6 +58,7 @@ import com.example.ui.theme.PlayfairDisplayFamily
 import com.example.ui.theme.PlusJakartaSansFamily
 import com.example.ui.theme.SpaceGroteskFamily
 import com.example.ui.theme.WarmGoldBadge
+import com.example.ui.theme.toFontFamily
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.YearMonth
@@ -78,6 +82,7 @@ fun GlassWidgetPreview(
     nowTime: LocalTime,
     nowDate: LocalDate,
     battery: BatterySnapshot,
+    storage: StorageSnapshot = StorageSnapshot(),
     isOnWallpaper: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -89,6 +94,7 @@ fun GlassWidgetPreview(
         glassStyle = settings.glassStyle,
         opacity = settings.opacity,
         cornerRadius = settings.cornerRadiusDp.dp,
+        borderGlowIntensity = settings.borderGlowIntensity,
         isOnWallpaper = isOnWallpaper
     ) {
         when (kind) {
@@ -178,7 +184,79 @@ fun GlassWidgetPreview(
                 tint = tint,
                 subTint = subTint
             )
+            WidgetKind.PRAYER_TIMES,
+            WidgetKind.HIJRI_DATE,
+            WidgetKind.DAILY_ADHKAR,
+            WidgetKind.YEAR_PROGRESS,
+            WidgetKind.CUSTOM_COUNTDOWN,
+            WidgetKind.STORAGE_SYSTEM -> PhaseOneSummaryPreview(
+                kind = kind,
+                settings = settings,
+                battery = battery,
+                storage = storage,
+                tint = tint,
+                subTint = subTint
+            )
         }
+    }
+}
+
+@Composable
+private fun PhaseOneSummaryPreview(
+    kind: WidgetKind,
+    settings: WidgetSettings,
+    battery: BatterySnapshot,
+    storage: StorageSnapshot,
+    tint: Color,
+    subTint: Color
+) {
+    val activeFont = settings.fontStyle.toFontFamily()
+    val subtitle = when (kind) {
+        WidgetKind.PRAYER_TIMES -> "Fajr • Dhuhr • Asr • Maghrib • Isha"
+        WidgetKind.HIJRI_DATE -> "Hijri Offset: ${settings.hijriOffsetDays}d"
+        WidgetKind.DAILY_ADHKAR -> WidgetCatalog.dailyAdhkar[
+            settings.activeAdhkarIndex % WidgetCatalog.dailyAdhkar.size
+        ].arabicText
+        WidgetKind.YEAR_PROGRESS -> "Day • Month • Year Progress"
+        WidgetKind.CUSTOM_COUNTDOWN -> settings.countdownTitle.ifBlank { "Event" }
+        WidgetKind.STORAGE_SYSTEM -> String.format(
+            Locale.US,
+            "%.1f / %.0f GB • %d%% Battery",
+            storage.usedGb,
+            storage.totalGb,
+            battery.levelPercent
+        )
+        else -> kind.title
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(18.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = kind.title,
+            style = TextStyle(
+                fontFamily = activeFont,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 18.sp,
+                color = tint
+            ),
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = WidgetCatalog.formatDigits(subtitle, settings.arabicDigits),
+            style = TextStyle(
+                fontFamily = if (kind == WidgetKind.DAILY_ADHKAR) AmiriFamily else activeFont,
+                fontSize = 13.sp,
+                color = subTint
+            ),
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

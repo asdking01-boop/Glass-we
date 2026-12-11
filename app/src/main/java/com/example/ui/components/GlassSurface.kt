@@ -79,11 +79,13 @@ fun GlassCardContainer(
     glassStyle: GlassStyle = GlassStyle.DARK,
     opacity: Float = 0.25f,
     cornerRadius: Dp = 24.dp,
+    borderGlowIntensity: Float = 0.65f,
     isOnWallpaper: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     val clampedOpacity = opacity.coerceIn(0.10f, 0.60f)
+    val glow = borderGlowIntensity.coerceIn(0.0f, 1.0f)
 
     val fillBrush = when (glassStyle) {
         GlassStyle.LIGHT -> {
@@ -124,25 +126,30 @@ fun GlassCardContainer(
     val specularBorder = Brush.linearGradient(
         colors = when (glassStyle) {
             GlassStyle.LIGHT -> listOf(
-                Color.White.copy(alpha = 0.68f),
-                Color.White.copy(alpha = 0.18f),
-                Color.White.copy(alpha = 0.04f)
+                Color.White.copy(alpha = (0.95f * glow).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.28f * glow).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.06f * glow).coerceIn(0f, 1f))
             )
             GlassStyle.DARK -> listOf(
-                Color.White.copy(alpha = 0.34f),
-                Color.White.copy(alpha = 0.10f),
-                Color.White.copy(alpha = 0.03f)
+                Color.White.copy(alpha = (0.58f * glow).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.18f * glow).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.05f * glow).coerceIn(0f, 1f))
             )
         },
         start = Offset.Zero,
         end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
     )
 
+    val borderStrokeWidth = (0.8f + (0.8f * glow)).dp
+
     Box(
         modifier = modifier
             .clip(shape)
             .background(fillBrush, shape)
-            .border(BorderStroke(1.dp, specularBorder), shape),
+            .then(
+                if (glow > 0.01f) Modifier.border(BorderStroke(borderStrokeWidth, specularBorder), shape)
+                else Modifier
+            ),
         content = content
     )
 }

@@ -5,12 +5,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppTab
 import com.example.data.BatterySnapshot
+import com.example.data.GlanceTarget
 import com.example.data.GlassIconPack
 import com.example.data.GlassStyle
 import com.example.data.GlassThemePreset
 import com.example.data.IconPackCategory
+import com.example.data.StorageSnapshot
 import com.example.data.WallCategory
 import com.example.data.WidgetCategory
+import com.example.data.WidgetFontStyle
 import com.example.data.WidgetKind
 import com.example.data.WidgetPreferencesRepository
 import com.example.data.WidgetSettings
@@ -36,6 +39,7 @@ data class GlassifyUiState(
     val nowTime: LocalTime = LocalTime.now(),
     val nowDate: LocalDate = LocalDate.now(),
     val battery: BatterySnapshot = BatterySnapshot(),
+    val storage: StorageSnapshot = StorageSnapshot(),
     val showQuickMenuSheet: Boolean = false,
     val statusMessage: String? = null
 )
@@ -45,7 +49,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = WidgetPreferencesRepository(application)
 
     private val _uiState = MutableStateFlow(
-        GlassifyUiState(battery = repository.readBatterySnapshot())
+        GlassifyUiState(
+            battery = repository.readBatterySnapshot(),
+            storage = repository.readStorageSnapshot()
+        )
     )
     val uiState: StateFlow<GlassifyUiState> = _uiState.asStateFlow()
 
@@ -61,7 +68,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
-        // Live second-by-second ticker for analog/digital clock previews & periodic battery refresh
+        // Live second-by-second ticker for analog/digital clock previews & periodic battery/storage refresh
         viewModelScope.launch {
             var tickCount = 0
             while (isActive) {
@@ -72,11 +79,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 } else {
                     _uiState.value.battery
                 }
+                val refreshedStorage = if (tickCount % 30 == 0) {
+                    repository.readStorageSnapshot()
+                } else {
+                    _uiState.value.storage
+                }
                 _uiState.update {
                     it.copy(
                         nowTime = LocalTime.now(),
                         nowDate = LocalDate.now(),
-                        battery = refreshedBattery
+                        battery = refreshedBattery,
+                        storage = refreshedStorage
                     )
                 }
             }
@@ -101,15 +114,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openEditor(kind: WidgetKind) {
         _uiState.update { current ->
-            val updatedDraft = if (kind.glanceTarget == com.example.data.GlanceTarget.CLOCK) {
-                current.settings.copy(activeClockKind = kind)
-            } else {
-                current.settings
+            val updatedDraft = when (kind.glanceTarget) {
+                GlanceTarget.CLOCK -> current.settings.copy(activeClockKind = kind)
+                GlanceTarget.ISLAMIC -> current.settings.copy(activeIslamicKind = kind)
+                GlanceTarget.PROGRESS -> current.settings.copy(activeProgressKind = kind)
+                else -> current.settings
             }
             current.copy(
                 editingWidget = kind,
                 draftSettings = updatedDraft,
-                battery = repository.readBatterySnapshot()
+                battery = repository.readBatterySnapshot(),
+                storage = repository.readStorageSnapshot()
             )
         }
     }
@@ -136,6 +151,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun updateDraftBorderGlow(intensity: Float) {
+        _uiState.update {
+            it.copy(draftSettings = it.draftSettings.copy(borderGlowIntensity = intensity.coerceIn(0.0f, 1.0f)))
+        }
+    }
+
+    fun updateDraftFontStyle(fontStyle: WidgetFontStyle) {
+        _uiState.update {
+            it.copy(draftSettings = it.draftSettings.copy(fontStyle = fontStyle))
+        }
+    }
+
     fun updateDraftTint(colorArgb: Long) {
         _uiState.update {
             it.copy(draftSettings = it.draftSettings.copy(tintColorArgb = colorArgb))
@@ -145,6 +172,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun updateDraft24Hour(use24h: Boolean) {
         _uiState.update {
             it.copy(draftSettings = it.draftSettings.copy(use24HourFormat = use24h))
+        }
+    }
+
+    fun updateDraftArabicDigits(enabled: Boolean) {
+        _uiState.update {
+            it.copy(draftSettings = it.draftSettings.copy(arabicDigits = enabled))
+        }
+    }
+
+    fun updateDraftHijriOffset(offsetDays: Int) {
+        _uiState.update {
+            it.copy(draftSettings = it.draftSettings.copy(hijriOffsetDays = offsetDays.coerceIn(-2, 2)))
+        }
+    }
+
+    fun updateDraftCountdownTitle(title: String) {
+        _uiState.update {
+            it.copy(draftSettings = it.draftSettings.copy(countdownTitle = title))
+        }
+    }
+
+    fun updateDraftCountdownTarget(epochDay: Long) {
+        _uiState.update {
+            it.copy(draftSettings = it.draftSettings.copy(countdownTargetEpochDay = epochDay))
+        }
+    }
+
+    fun updateDraftAdhkarIndex(index: Int) {
+        _uiState.update {
+            it.copy(draftSettings = it.draftSettings.copy(activeAdhkarIndex = index.coerceAtLeast(0)))
         }
     }
 
@@ -183,10 +240,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             it.copy(
                 draftSettings = WidgetSettings(
                     isDarkAppTheme = currentTheme,
-                    activeClockKind = if (editing != null && editing.glanceTarget == com.example.data.GlanceTarget.CLOCK) {
+                    activeClockKind = if (editing != null && editing.glanceTarget == GlanceTarget.CLOCK) {
                         editing
                     } else {
                         WidgetKind.CLOCK_BOLD
+                    },
+                    activeIslamicKind = if (editing != null && editing.glanceTarget == GlanceTarget.ISLAMIC) {
+                        editing
+                    } else {
+                        WidgetKind.PRAYER_TIMES
+                    },
+                    activeProgressKind = if (editing != null && editing.glanceTarget == GlanceTarget.PROGRESS) {
+                        editing
+                    } else {
+                        WidgetKind.YEAR_PROGRESS
                     }
                 )
             )

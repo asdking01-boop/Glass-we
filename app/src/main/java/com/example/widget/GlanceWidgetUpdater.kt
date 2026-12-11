@@ -21,8 +21,8 @@ object GlanceWidgetUpdater {
         }
         val providerClass = when (target) {
             GlanceTarget.CLOCK -> GlassClockWidgetReceiver::class.java
-            GlanceTarget.BATTERY -> GlassBatteryWidgetReceiver::class.java
-            GlanceTarget.QUOTE -> GlassQuoteWidgetReceiver::class.java
+            GlanceTarget.BATTERY, GlanceTarget.SYSTEM -> GlassBatteryWidgetReceiver::class.java
+            GlanceTarget.QUOTE, GlanceTarget.ISLAMIC, GlanceTarget.PROGRESS -> GlassQuoteWidgetReceiver::class.java
         }
         val provider = ComponentName(context, providerClass)
         return appWidgetManager.requestPinAppWidget(provider, null, null)

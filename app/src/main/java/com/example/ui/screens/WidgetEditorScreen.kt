@@ -26,16 +26,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -60,21 +63,25 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.BatterySnapshot
 import com.example.data.GlanceTarget
 import com.example.data.GlassStyle
+import com.example.data.StorageSnapshot
 import com.example.data.WidgetCatalog
+import com.example.data.WidgetCategory
+import com.example.data.WidgetFontStyle
 import com.example.data.WidgetKind
 import com.example.data.WidgetSettings
-import com.example.ui.components.GlassCardContainer
 import com.example.ui.components.GlassWidgetPreview
 import com.example.ui.components.WallpaperBackdrop
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.WidgetTintSwatches
+import com.example.ui.theme.toFontFamily
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -84,13 +91,21 @@ fun WidgetEditorScreen(
     nowTime: LocalTime,
     nowDate: LocalDate,
     battery: BatterySnapshot,
+    storage: StorageSnapshot,
     onBack: () -> Unit,
     onReset: () -> Unit,
     onGlassStyleChange: (GlassStyle) -> Unit,
     onOpacityChange: (Float) -> Unit,
     onCornerRadiusChange: (Int) -> Unit,
+    onBorderGlowChange: (Float) -> Unit,
+    onFontStyleChange: (WidgetFontStyle) -> Unit,
     onTintChange: (Long) -> Unit,
     onToggle24Hour: (Boolean) -> Unit,
+    onToggleArabicDigits: (Boolean) -> Unit,
+    onHijriOffsetChange: (Int) -> Unit,
+    onCountdownTitleChange: (String) -> Unit,
+    onCountdownTargetChange: (Long) -> Unit,
+    onAdhkarIndexChange: (Int) -> Unit,
     onQuoteChange: (String, String?) -> Unit,
     onWeatherCityChange: (String) -> Unit,
     onSelectWallpaper: (String, String?) -> Unit,
@@ -110,6 +125,8 @@ fun WidgetEditorScreen(
 
     val activeWallpaper = WidgetCatalog.findWallpaper(draft.selectedWallpaperId)
     val isDarkApp = draft.isDarkAppTheme
+    val showIslamicOrDateControls = WidgetCategory.ISLAMIC in kind.categories ||
+        WidgetCategory.DATE in kind.categories
 
     Column(
         modifier = modifier
@@ -155,6 +172,9 @@ fun WidgetEditorScreen(
                     GlanceTarget.CLOCK -> "Syncs with Clock Glance Widget"
                     GlanceTarget.BATTERY -> "Syncs with Battery Glance Widget"
                     GlanceTarget.QUOTE -> "Syncs with Quote Glance Widget"
+                    GlanceTarget.ISLAMIC -> "Syncs with Islamic Glance Widget"
+                    GlanceTarget.PROGRESS -> "Syncs with Progress Glance Widget"
+                    GlanceTarget.SYSTEM -> "Syncs with System Glance Widget"
                 }
                 Text(
                     text = targetName,
@@ -223,8 +243,8 @@ fun WidgetEditorScreen(
                             .fillMaxWidth(0.88f)
                             .height(78.dp)
                         kind.isWide -> Modifier
-                            .fillMaxWidth(0.88f)
-                            .height(164.dp)
+                            .fillMaxWidth(0.90f)
+                            .height(172.dp)
                         else -> Modifier.size(196.dp)
                     }
 
@@ -234,6 +254,7 @@ fun WidgetEditorScreen(
                         nowTime = nowTime,
                         nowDate = nowDate,
                         battery = battery,
+                        storage = storage,
                         isOnWallpaper = true,
                         modifier = previewModifier.testTag("live_widget_preview")
                     )
@@ -342,7 +363,53 @@ fun WidgetEditorScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Opacity & Corner Radius Sliders
+                // Typography Style Selector (includes Arabic Amiri option)
+                EditorControlCard(isDarkApp = isDarkApp) {
+                    Text(
+                        text = "Typography Style",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(WidgetFontStyle.entries, key = { it.name }) { fontOption ->
+                            val selected = draft.fontStyle == fontOption
+                            val chipShape = RoundedCornerShape(14.dp)
+                            Box(
+                                modifier = Modifier
+                                    .height(44.dp)
+                                    .clip(chipShape)
+                                    .background(
+                                        if (selected) ElectricBlue
+                                        else MaterialTheme.colorScheme.surfaceVariant
+                                    )
+                                    .border(
+                                        1.dp,
+                                        if (selected) Color.White.copy(alpha = 0.45f)
+                                        else MaterialTheme.colorScheme.outlineVariant,
+                                        chipShape
+                                    )
+                                    .clickable { onFontStyleChange(fontOption) }
+                                    .padding(horizontal = 16.dp)
+                                    .testTag("font_style_${fontOption.name.lowercase()}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = fontOption.label,
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontFamily = fontOption.toFontFamily(),
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                                    ),
+                                    color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Opacity, Corner Radius & Border Glow Intensity Sliders
                 EditorControlCard(isDarkApp = isDarkApp) {
                     val opacityPercent = (draft.opacity * 100f).roundToInt()
                     Row(
@@ -402,6 +469,37 @@ fun WidgetEditorScreen(
                             inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
                         )
                     )
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    val glowPercent = (draft.borderGlowIntensity * 100f).roundToInt()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Border Glow Intensity",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = "$glowPercent%",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                            color = ElectricBlue
+                        )
+                    }
+                    Slider(
+                        value = draft.borderGlowIntensity,
+                        onValueChange = onBorderGlowChange,
+                        valueRange = 0.0f..1.0f,
+                        modifier = Modifier.testTag("border_glow_slider"),
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = ElectricBlue,
+                            inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -441,6 +539,209 @@ fun WidgetEditorScreen(
                                         contentDescription = "Selected tint",
                                         tint = if (argb == 0xFF14151A) Color.White else Color.Black,
                                         modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Islamic & Date Controls: Arabic Digits Toggle + Hijri Offset Stepper (-2..+2)
+                if (showIslamicOrDateControls) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    EditorControlCard(isDarkApp = isDarkApp) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Arabic Numerals (٠١٢٣)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Display Eastern Arabic-Indic digits on dates & times",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = draft.arabicDigits,
+                                onCheckedChange = onToggleArabicDigits,
+                                modifier = Modifier.testTag("toggle_arabic_digits_switch"),
+                                colors = SwitchDefaults.colors(checkedTrackColor = ElectricBlue)
+                            )
+                        }
+
+                        if (kind == WidgetKind.HIJRI_DATE || WidgetCategory.ISLAMIC in kind.categories) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Hijri Day Offset",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Manual lunar adjustment (-2 to +2 days)",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    StepperCircleButton(
+                                        icon = Icons.Rounded.Remove,
+                                        contentDescription = "Decrease Hijri offset",
+                                        enabled = draft.hijriOffsetDays > -2,
+                                        testTag = "hijri_offset_minus",
+                                        onClick = { onHijriOffsetChange(draft.hijriOffsetDays - 1) }
+                                    )
+                                    val offsetLabel = when {
+                                        draft.hijriOffsetDays > 0 -> "+${draft.hijriOffsetDays}d"
+                                        else -> "${draft.hijriOffsetDays}d"
+                                    }
+                                    Text(
+                                        text = offsetLabel,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = ElectricBlue
+                                    )
+                                    StepperCircleButton(
+                                        icon = Icons.Rounded.Add,
+                                        contentDescription = "Increase Hijri offset",
+                                        enabled = draft.hijriOffsetDays < 2,
+                                        testTag = "hijri_offset_plus",
+                                        onClick = { onHijriOffsetChange(draft.hijriOffsetDays + 1) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Daily Adhkar Quick Selector
+                if (kind == WidgetKind.DAILY_ADHKAR) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    EditorControlCard(isDarkApp = isDarkApp) {
+                        Text(
+                            text = "Select Quran Verse / Hadith / Dhikr",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            itemsIndexed(WidgetCatalog.dailyAdhkar) { index, entry ->
+                                val selected = (draft.activeAdhkarIndex % WidgetCatalog.dailyAdhkar.size) == index
+                                val chipShape = RoundedCornerShape(14.dp)
+                                Box(
+                                    modifier = Modifier
+                                        .clip(chipShape)
+                                        .background(if (selected) ElectricBlue else MaterialTheme.colorScheme.surfaceVariant)
+                                        .clickable { onAdhkarIndexChange(index) }
+                                        .padding(horizontal = 14.dp, vertical = 9.dp)
+                                        .testTag("adhkar_chip_$index")
+                                ) {
+                                    Text(
+                                        text = "${entry.category} • ${entry.source}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Custom Countdown Event Title & Target Date Inputs
+                if (kind == WidgetKind.CUSTOM_COUNTDOWN) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    EditorControlCard(isDarkApp = isDarkApp) {
+                        Text(
+                            text = "Countdown Event",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        OutlinedTextField(
+                            value = draft.countdownTitle,
+                            onValueChange = onCountdownTitleChange,
+                            label = { Text("Event Title") },
+                            placeholder = { Text("e.g. Ramadan, Eid, Launch Day") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("countdown_title_input"),
+                            shape = RoundedCornerShape(16.dp),
+                            singleLine = true
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        val targetDate = LocalDate.ofEpochDay(draft.countdownTargetEpochDay)
+                        val formattedTarget = targetDate.format(
+                            DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.getDefault())
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Target Date",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = formattedTarget,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                StepperCircleButton(
+                                    icon = Icons.Rounded.Remove,
+                                    contentDescription = "Subtract 1 day",
+                                    enabled = true,
+                                    testTag = "countdown_day_minus",
+                                    onClick = { onCountdownTargetChange(draft.countdownTargetEpochDay - 1L) }
+                                )
+                                StepperCircleButton(
+                                    icon = Icons.Rounded.Add,
+                                    contentDescription = "Add 1 day",
+                                    enabled = true,
+                                    testTag = "countdown_day_plus",
+                                    onClick = { onCountdownTargetChange(draft.countdownTargetEpochDay + 1L) }
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        val quickTargets = listOf(
+                            "+7 Days" to nowDate.plusDays(7).toEpochDay(),
+                            "+30 Days" to nowDate.plusDays(30).toEpochDay(),
+                            "+90 Days" to nowDate.plusDays(90).toEpochDay(),
+                            "Year End" to LocalDate.of(nowDate.year, 12, 31).toEpochDay()
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(quickTargets) { (label, epochDay) ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(50))
+                                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                                        .clickable { onCountdownTargetChange(epochDay) }
+                                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }
                             }
@@ -518,7 +819,7 @@ fun WidgetEditorScreen(
                             singleLine = true
                         )
                     }
-                } else if (kind.glanceTarget == GlanceTarget.CLOCK) {
+                } else if (kind.glanceTarget == GlanceTarget.CLOCK || kind == WidgetKind.PRAYER_TIMES) {
                     Spacer(modifier = Modifier.height(14.dp))
                     EditorControlCard(isDarkApp = isDarkApp) {
                         Row(
@@ -526,14 +827,14 @@ fun WidgetEditorScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "24-Hour Digital Clock",
+                                    text = "24-Hour Time Format",
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Applies to digital previews & Home Screen widget",
+                                    text = "Applies to digital times & Home Screen widgets",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -607,6 +908,38 @@ fun WidgetEditorScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun StepperCircleButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .size(38.dp)
+            .clip(CircleShape)
+            .background(
+                if (enabled) MaterialTheme.colorScheme.surfaceVariant
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            )
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .testTag(testTag)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp)
+        )
     }
 }
 
