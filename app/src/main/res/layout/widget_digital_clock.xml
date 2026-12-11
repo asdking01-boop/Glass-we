@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_clock_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/digital_glass_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_clock_description"
+        android:scaleType="fitCenter" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextClock
+            android:id="@+id/digital_day_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:format12Hour="EEEE"
+            android:format24Hour="EEEE"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.12"
+            android:shadowColor="#66000000"
+            android:shadowDy="2"
+            android:shadowRadius="4"
+            android:textAllCaps="true"
+            android:textColor="#B3FFFFFF"
+            android:textSize="11sp"
+            android:visibility="gone" />
+
+        <TextClock
+            android:id="@+id/digital_time_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-condensed-medium"
+            android:format12Hour="hh:mm"
+            android:format24Hour="HH:mm"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:lineSpacingMultiplier="0.82"
+            android:shadowColor="#80000000"
+            android:shadowDy="3"
+            android:shadowRadius="6"
+            android:textColor="#FFFFFFFF"
+            android:textSize="48sp"
+            android:textStyle="bold" />
+
+        <TextClock
+            android:id="@+id/digital_date_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:format12Hour="EEE, MMM d, yyyy"
+            android:format24Hour="EEE, MMM d, yyyy"
+            android:includeFontPadding="false"
+            android:shadowColor="#66000000"
+            android:shadowDy="2"
+            android:shadowRadius="4"
+            android:textColor="#B8FFFFFF"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+
+</FrameLayout>

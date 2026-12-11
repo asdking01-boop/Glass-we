@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <!-- Signature crimson red thin second hand with counterweight tail -->
+    <path
+        android:fillColor="#FFFF3B30"
+        android:pathData="M118.6,30 A1.4,1.4 0 0,1 121.4,30 L121.4,136 A1.4,1.4 0 0,1 118.6,136 Z" />
+    <!-- Center crimson dot -->
+    <path
+        android:fillColor="#FFFF3B30"
+        android:pathData="M120,114.5 A5.5,5.5 0 1,0 120,125.5 A5.5,5.5 0 1,0 120,114.5 Z" />
+</vector>

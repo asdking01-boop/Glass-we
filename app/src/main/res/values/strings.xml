@@ -38,4 +38,17 @@
     <string name="editor_saved_message">Saved &amp; synced to Home Screen widgets</string>
     <string name="editor_pin_unsupported">Long-press your Home Screen to add Glassify widgets</string>
     <string name="editor_pin_requested">Widget placement requested on Home Screen</string>
+
+    <!-- In-app GitHub Releases updater -->
+    <string name="update_check_title">Check for Updates</string>
+    <string name="update_dialog_title">Update Available</string>
+    <string name="update_downloading">Downloading APK…</string>
+    <string name="update_ready_to_install">Download complete — ready to install.</string>
+    <string name="update_permission_hint">Enable "Allow from this source" in Android settings to install the downloaded APK.</string>
+    <string name="update_now">Update Now</string>
+    <string name="update_install_now">Install Now</string>
+    <string name="update_allow_and_install">Allow &amp; Install</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_later">Later</string>
+    <string name="update_cancel">Cancel</string>
 </resources>

@@ -11,6 +11,7 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.util.DisplayMetrics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.res.ResourcesCompat
@@ -33,9 +34,16 @@ data class WidgetRenderSurface(
     val effectiveDensity: Float
 )
 
+data class AnalogHandBitmaps(
+    val hour: Bitmap,
+    val minute: Bitmap,
+    val second: Bitmap
+)
+
 object GlassBitmapRenderer {
 
     private const val MAX_BITMAP_SIDE_PX = 880
+    private const val ANALOG_LAYER_SIZE_PX = 420
 
     /**
      * Computes exact aspect-matched bitmap pixel dimensions from Glance's LocalSize.current,
@@ -75,6 +83,132 @@ object GlassBitmapRenderer {
             heightPx = finalH,
             effectiveDensity = density * scale
         )
+    }
+
+    /**
+     * Renders ONLY the frosted-glass card backdrop (for native <TextClock> widgets).
+     */
+    fun renderGlassBackdropOnly(
+        context: Context,
+        dpSize: DpSize,
+        settings: WidgetSettings,
+        fallbackWidthDp: Float = 260f,
+        fallbackHeightDp: Float = 150f,
+        isMusicCover: Boolean = false
+    ): Bitmap {
+        val surface = computeRenderSurface(context, dpSize, fallbackWidthDp, fallbackHeightDp)
+        val bitmap = Bitmap.createBitmap(surface.widthPx, surface.heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawFrostedGlassCard(canvas, surface, settings, isMusicCover)
+        return bitmap
+    }
+
+    /**
+     * Renders the frosted glass card for a live <AnalogClock> widget.
+     * - On API 31+, pass includeDialOnBackdrop = false (the dial is supplied separately to
+     *   <AnalogClock> via setIcon("setDial", ...) so dial and hands scale in exact lockstep).
+     *   For CLOCK_WIDE, the full-width top/bottom perimeter ticks are rendered onto the card.
+     * - On API 26-30, pass includeDialOnBackdrop = true so the dial renders behind the XML hands.
+     */
+    fun renderAnalogBackdropWithOptionalDial(
+        context: Context,
+        kind: WidgetKind,
+        dpSize: DpSize,
+        settings: WidgetSettings,
+        includeDialOnBackdrop: Boolean
+    ): Bitmap {
+        val fallbackW = if (kind.isWide) 310f else 176f
+        val fallbackH = 176f
+        val surface = computeRenderSurface(context, dpSize, fallbackW, fallbackH)
+        val bitmap = Bitmap.createBitmap(surface.widthPx, surface.heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val inset = drawFrostedGlassCard(canvas, surface, settings, isMusicCover = false)
+
+        val clipPath = Path().apply {
+            val r = (settings.cornerRadiusDp * surface.effectiveDensity)
+                .coerceAtMost(min(surface.widthPx, surface.heightPx) / 2f)
+            addRoundRect(
+                RectF(inset, inset, surface.widthPx - inset, surface.heightPx - inset),
+                r,
+                r,
+                Path.Direction.CW
+            )
+        }
+        val saveCount = canvas.save()
+        canvas.clipPath(clipPath)
+
+        val tint = settings.tintColorArgb.toInt()
+        if (kind == WidgetKind.CLOCK_WIDE) {
+            LiveClockBitmapDrawer.drawClockWidePerimeterTicks(canvas, surface, tint)
+        }
+        if (includeDialOnBackdrop) {
+            LiveClockBitmapDrawer.drawAnalogDialOnly(
+                canvas = canvas,
+                cx = surface.widthPx / 2f,
+                cy = surface.heightPx / 2f,
+                minSidePx = min(surface.widthPx, surface.heightPx).toFloat(),
+                kind = kind,
+                tint = tint
+            )
+        }
+
+        canvas.restoreToCount(saveCount)
+        return bitmap
+    }
+
+    /**
+     * Renders ONLY the transparent analog dial (ticks & numerals, NO hands) at square
+     * ANALOG_LAYER_SIZE_PX for Android 12+ AnalogClock.setDial(Icon).
+     * Using DENSITY_LOW guarantees uniform down-scaling inside AOSP AnalogClock to 100%
+     * of the widget's inner square across every display density.
+     */
+    fun renderAnalogDialOnlyBitmap(
+        kind: WidgetKind,
+        settings: WidgetSettings,
+        sizePx: Int = ANALOG_LAYER_SIZE_PX
+    ): Bitmap {
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).apply {
+            density = DisplayMetrics.DENSITY_LOW
+        }
+        val canvas = Canvas(bitmap)
+        LiveClockBitmapDrawer.drawAnalogDialOnly(
+            canvas = canvas,
+            cx = sizePx / 2f,
+            cy = sizePx / 2f,
+            minSidePx = sizePx.toFloat(),
+            kind = kind,
+            tint = settings.tintColorArgb.toInt()
+        )
+        return bitmap
+    }
+
+    /**
+     * Renders vertical 12-o'clock Hour, Minute, and crimson Second hand bitmaps
+     * matching renderAnalogDialOnlyBitmap's exact square size and density.
+     */
+    fun renderAnalogHandBitmaps(
+        kind: WidgetKind,
+        settings: WidgetSettings,
+        sizePx: Int = ANALOG_LAYER_SIZE_PX
+    ): AnalogHandBitmaps {
+        val tint = settings.tintColorArgb.toInt()
+
+        val hourBmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).apply {
+            density = DisplayMetrics.DENSITY_LOW
+        }
+        LiveClockBitmapDrawer.drawVerticalHourHand(Canvas(hourBmp), sizePx, kind, tint)
+
+        val minuteBmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).apply {
+            density = DisplayMetrics.DENSITY_LOW
+        }
+        LiveClockBitmapDrawer.drawVerticalMinuteHand(Canvas(minuteBmp), sizePx, kind, tint)
+
+        val secondBmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).apply {
+            density = DisplayMetrics.DENSITY_LOW
+        }
+        LiveClockBitmapDrawer.drawVerticalSecondHand(Canvas(secondBmp), sizePx, kind)
+
+        return AnalogHandBitmaps(hour = hourBmp, minute = minuteBmp, second = secondBmp)
     }
 
     /**

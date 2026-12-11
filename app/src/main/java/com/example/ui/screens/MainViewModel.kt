@@ -17,7 +17,12 @@ import com.example.data.WidgetFontStyle
 import com.example.data.WidgetKind
 import com.example.data.WidgetPreferencesRepository
 import com.example.data.WidgetSettings
+import com.example.update.AppUpdater
+import com.example.update.ReleaseInfo
+import com.example.update.UpdateCheckResult
+import com.example.update.UpdateDownloadState
 import com.example.widget.GlanceWidgetUpdater
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,12 +46,17 @@ data class GlassifyUiState(
     val battery: BatterySnapshot = BatterySnapshot(),
     val storage: StorageSnapshot = StorageSnapshot(),
     val showQuickMenuSheet: Boolean = false,
+    val isCheckingForUpdate: Boolean = false,
+    val availableUpdate: ReleaseInfo? = null,
+    val updateDownloadState: UpdateDownloadState = UpdateDownloadState.Idle,
+    val showUpdateDialog: Boolean = false,
     val statusMessage: String? = null
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = WidgetPreferencesRepository(application)
+    private var updateDownloadJob: Job? = null
 
     private val _uiState = MutableStateFlow(
         GlassifyUiState(
@@ -93,6 +103,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     )
                 }
             }
+        }
+
+        // Silent background check for newer GitHub Releases shortly after app launch
+        viewModelScope.launch {
+            delay(1500L)
+            checkForUpdates(silent = true)
         }
     }
 
@@ -375,6 +391,96 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setQuickMenuVisible(visible: Boolean) {
         _uiState.update { it.copy(showQuickMenuSheet = visible) }
+    }
+
+    fun checkForUpdates(silent: Boolean = false) {
+        if (_uiState.value.isCheckingForUpdate) return
+
+        // If an update was already discovered and the user explicitly tapped "Check for Updates", re-open dialog
+        val cachedRelease = _uiState.value.availableUpdate
+        if (!silent && cachedRelease != null) {
+            _uiState.update {
+                it.copy(
+                    showQuickMenuSheet = false,
+                    showUpdateDialog = true
+                )
+            }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingForUpdate = true) }
+            when (val result = AppUpdater.checkForUpdate()) {
+                is UpdateCheckResult.UpdateAvailable -> {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingForUpdate = false,
+                            availableUpdate = result.release,
+                            updateDownloadState = UpdateDownloadState.Idle,
+                            showQuickMenuSheet = if (silent) it.showQuickMenuSheet else false,
+                            showUpdateDialog = true
+                        )
+                    }
+                }
+                is UpdateCheckResult.UpToDate -> {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingForUpdate = false,
+                            statusMessage = if (silent) it.statusMessage else "Glassify v${result.currentVersion} is up to date"
+                        )
+                    }
+                }
+                is UpdateCheckResult.NoReleasesYet -> {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingForUpdate = false,
+                            statusMessage = if (silent) it.statusMessage else "Running v${result.currentVersion} — no GitHub releases published yet"
+                        )
+                    }
+                }
+                is UpdateCheckResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingForUpdate = false,
+                            statusMessage = if (silent) it.statusMessage else result.message
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun startUpdateDownload() {
+        val release = _uiState.value.availableUpdate ?: return
+        updateDownloadJob?.cancel()
+        updateDownloadJob = viewModelScope.launch {
+            AppUpdater.downloadUpdate(getApplication(), release).collect { state ->
+                _uiState.update { it.copy(updateDownloadState = state) }
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        val wasDownloading = _uiState.value.updateDownloadState is UpdateDownloadState.Downloading
+        if (wasDownloading) {
+            updateDownloadJob?.cancel()
+            updateDownloadJob = null
+        }
+        _uiState.update { current ->
+            val nextDownloadState = when (current.updateDownloadState) {
+                is UpdateDownloadState.Downloading,
+                is UpdateDownloadState.Error -> UpdateDownloadState.Idle
+                else -> current.updateDownloadState
+            }
+            current.copy(
+                showUpdateDialog = false,
+                updateDownloadState = nextDownloadState
+            )
+        }
+    }
+
+    fun showStatusMessage(message: String) {
+        _uiState.update { it.copy(statusMessage = message) }
     }
 
     fun clearStatusMessage() {

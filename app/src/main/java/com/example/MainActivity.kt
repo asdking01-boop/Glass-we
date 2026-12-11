@@ -3,8 +3,10 @@ package com.example
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -35,9 +37,13 @@ import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -50,12 +56,17 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -64,6 +75,7 @@ import com.example.data.AppTab
 import com.example.data.WidgetKind
 import com.example.ui.components.GlassFloatingBottomBar
 import com.example.ui.components.GlassifyTopBar
+import com.example.ui.components.UpdateDialog
 import com.example.ui.screens.IconsGalleryScreen
 import com.example.ui.screens.MainViewModel
 import com.example.ui.screens.ThemesGalleryScreen
@@ -72,6 +84,8 @@ import com.example.ui.screens.WidgetEditorScreen
 import com.example.ui.screens.WidgetsGalleryScreen
 import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.GlassifyTheme
+import com.example.update.AppUpdater
+import com.example.update.UpdateDownloadState
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -114,8 +128,44 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GlassifyAppHost(viewModel: MainViewModel) {
+    val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    var canInstallPackages by remember { mutableStateOf(AppUpdater.canInstallPackages(context)) }
+
+    val unknownSourcesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        val granted = AppUpdater.canInstallPackages(context)
+        canInstallPackages = granted
+        val currentDownload = uiState.updateDownloadState
+        if (granted && currentDownload is UpdateDownloadState.ReadyToInstall) {
+            val launched = AppUpdater.launchApkInstaller(context, currentDownload.apkFile)
+            if (!launched) {
+                viewModel.showStatusMessage("Unable to open Android package installer.")
+            }
+        }
+    }
+
+    LaunchedEffect(uiState.showUpdateDialog) {
+        if (uiState.showUpdateDialog) {
+            canInstallPackages = AppUpdater.canInstallPackages(context)
+        }
+    }
+
+    // Automatically open the installer once download completes if permission is already granted
+    LaunchedEffect(uiState.updateDownloadState) {
+        val state = uiState.updateDownloadState
+        if (state is UpdateDownloadState.ReadyToInstall) {
+            canInstallPackages = AppUpdater.canInstallPackages(context)
+            if (canInstallPackages) {
+                val launched = AppUpdater.launchApkInstaller(context, state.apkFile)
+                if (!launched) {
+                    viewModel.showStatusMessage("Unable to open Android package installer.")
+                }
+            }
+        }
+    }
 
     LaunchedEffect(uiState.statusMessage) {
         val message = uiState.statusMessage
@@ -311,9 +361,111 @@ private fun GlassifyAppHost(viewModel: MainViewModel) {
                     }
                 )
 
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 4.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+
+                CheckUpdatesMenuRow(
+                    isChecking = uiState.isCheckingForUpdate,
+                    availableVersion = uiState.availableUpdate?.versionName,
+                    onClick = { viewModel.checkForUpdates(silent = false) }
+                )
+
                 Spacer(modifier = Modifier.height(12.dp))
             }
         }
+    }
+
+    val availableRelease = uiState.availableUpdate
+    if (uiState.showUpdateDialog && availableRelease != null) {
+        UpdateDialog(
+            release = availableRelease,
+            downloadState = uiState.updateDownloadState,
+            canInstallPackages = canInstallPackages,
+            onStartDownload = viewModel::startUpdateDownload,
+            onInstallApk = { apkFile ->
+                val launched = AppUpdater.launchApkInstaller(context, apkFile)
+                if (!launched) {
+                    viewModel.showStatusMessage("Unable to open Android package installer.")
+                }
+            },
+            onRequestInstallPermission = {
+                runCatching {
+                    unknownSourcesLauncher.launch(AppUpdater.createUnknownSourcesSettingsIntent(context))
+                }.onFailure {
+                    viewModel.showStatusMessage("Open Android Settings → Install unknown apps for Glassify.")
+                }
+            },
+            onDismiss = viewModel::dismissUpdateDialog
+        )
+    }
+}
+
+@Composable
+private fun CheckUpdatesMenuRow(
+    isChecking: Boolean,
+    availableVersion: String?,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("quick_menu_check_updates_row")
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(enabled = !isChecking, onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(ElectricBlue.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isChecking) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.2.dp,
+                    color = ElectricBlue
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.SystemUpdate,
+                    contentDescription = stringResource(R.string.update_check_title),
+                    tint = ElectricBlue,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(R.string.update_check_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            val subtitle = when {
+                isChecking -> "Checking GitHub Releases…"
+                availableVersion != null -> "v$availableVersion available • Current v${BuildConfig.VERSION_NAME}"
+                else -> "Current version v${BuildConfig.VERSION_NAME}"
+            }
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (availableVersion != null) ElectricBlue else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = stringResource(R.string.update_check_title),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
