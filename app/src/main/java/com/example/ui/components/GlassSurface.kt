@@ -85,16 +85,16 @@ fun GlassCardContainer(
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     val clampedOpacity = opacity.coerceIn(0.10f, 0.60f)
+    val normalizedOpacity = ((clampedOpacity - 0.10f) / 0.50f).coerceIn(0f, 1f)
     val glow = borderGlowIntensity.coerceIn(0.0f, 1.0f)
 
     val fillBrush = when (glassStyle) {
         GlassStyle.LIGHT -> {
-            val topAlpha = (clampedOpacity * 1.15f).coerceAtMost(0.70f)
-            val bottomAlpha = (clampedOpacity * 0.72f).coerceAtLeast(0.08f)
+            val effectiveAlpha = 0.30f + (0.40f * normalizedOpacity)
             Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = topAlpha),
-                    Color.White.copy(alpha = bottomAlpha)
+                    Color.White.copy(alpha = (effectiveAlpha + 0.08f).coerceAtMost(0.82f)),
+                    Color(0xFFE0E8F5).copy(alpha = (effectiveAlpha - 0.05f).coerceAtLeast(0.22f))
                 ),
                 start = Offset.Zero,
                 end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
@@ -102,10 +102,12 @@ fun GlassCardContainer(
         }
         GlassStyle.DARK -> {
             if (isOnWallpaper) {
+                val effectiveAlpha = 0.65f + (0.23f * normalizedOpacity)
                 Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF181920).copy(alpha = (clampedOpacity * 1.05f).coerceAtMost(0.75f)),
-                        Color(0xFF0A0B0E).copy(alpha = (clampedOpacity * 1.25f).coerceAtMost(0.80f))
+                        Color(0xFF2A2C36).copy(alpha = (effectiveAlpha + 0.04f).coerceAtMost(0.92f)),
+                        Color(0xFF1B1C22).copy(alpha = effectiveAlpha),
+                        Color(0xFF121319).copy(alpha = (effectiveAlpha + 0.06f).coerceAtMost(0.94f))
                     ),
                     start = Offset.Zero,
                     end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)
@@ -113,8 +115,9 @@ fun GlassCardContainer(
             } else {
                 Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF202127).copy(alpha = 0.92f),
-                        Color(0xFF141519).copy(alpha = 0.96f)
+                        Color(0xFF242630).copy(alpha = 0.94f),
+                        Color(0xFF1B1C22).copy(alpha = 0.96f),
+                        Color(0xFF131419).copy(alpha = 0.98f)
                     ),
                     start = Offset.Zero,
                     end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY)

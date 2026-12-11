@@ -114,18 +114,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun openEditor(kind: WidgetKind) {
         _uiState.update { current ->
-            val updatedDraft = when (kind.glanceTarget) {
-                GlanceTarget.CLOCK -> current.settings.copy(activeClockKind = kind)
-                GlanceTarget.ISLAMIC -> current.settings.copy(activeIslamicKind = kind)
-                GlanceTarget.PROGRESS -> current.settings.copy(activeProgressKind = kind)
-                else -> current.settings
-            }
+            val updatedDraft = applyKindToSettings(current.settings, kind)
             current.copy(
                 editingWidget = kind,
                 draftSettings = updatedDraft,
                 battery = repository.readBatterySnapshot(),
                 storage = repository.readStorageSnapshot()
             )
+        }
+    }
+
+    private fun applyKindToSettings(base: WidgetSettings, kind: WidgetKind): WidgetSettings {
+        val withActive = base.copy(activeWidgetKind = kind)
+        return when (kind.glanceTarget) {
+            GlanceTarget.CLOCK -> withActive.copy(activeClockKind = kind)
+            GlanceTarget.BATTERY, GlanceTarget.SYSTEM -> withActive.copy(activeBatteryKind = kind)
+            GlanceTarget.QUOTE -> withActive.copy(activeQuoteKind = kind)
+            GlanceTarget.ISLAMIC -> withActive.copy(activeIslamicKind = kind, activeQuoteKind = kind)
+            GlanceTarget.PROGRESS -> withActive.copy(activeProgressKind = kind, activeQuoteKind = kind)
         }
     }
 
@@ -261,13 +267,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveAndApplyDraft() {
-        val toSave = _uiState.value.draftSettings
+        val editing = _uiState.value.editingWidget
+        val toSave = if (editing != null) {
+            applyKindToSettings(_uiState.value.draftSettings, editing)
+        } else {
+            _uiState.value.draftSettings
+        }
         viewModelScope.launch {
             repository.saveSettings(toSave)
             GlanceWidgetUpdater.updateAllWidgets(getApplication())
             _uiState.update {
                 it.copy(
                     settings = toSave,
+                    draftSettings = toSave,
                     statusMessage = "Saved & synced to Home Screen widgets"
                 )
             }
@@ -275,15 +287,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun pinWidgetToHome(kind: WidgetKind) {
-        val requested = GlanceWidgetUpdater.requestPinWidget(getApplication(), kind.glanceTarget)
-        _uiState.update {
-            it.copy(
-                statusMessage = if (requested) {
-                    "Widget placement requested on Home Screen"
-                } else {
-                    "Long-press your Home Screen → Widgets → Glassify to add"
-                }
-            )
+        val baseSettings = if (_uiState.value.editingWidget != null) {
+            _uiState.value.draftSettings
+        } else {
+            _uiState.value.settings
+        }
+        val toSave = applyKindToSettings(baseSettings, kind)
+        viewModelScope.launch {
+            repository.saveSettings(toSave)
+            GlanceWidgetUpdater.updateAllWidgets(getApplication())
+            val requested = GlanceWidgetUpdater.requestPinWidget(getApplication(), kind.glanceTarget)
+            _uiState.update {
+                it.copy(
+                    settings = toSave,
+                    draftSettings = toSave,
+                    statusMessage = if (requested) {
+                        "Widget placement requested on Home Screen"
+                    } else {
+                        "Long-press your Home Screen → Widgets → Glassify to add"
+                    }
+                )
+            }
         }
     }
 

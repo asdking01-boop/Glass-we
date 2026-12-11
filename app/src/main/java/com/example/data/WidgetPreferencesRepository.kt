@@ -38,7 +38,10 @@ class WidgetPreferencesRepository(private val context: Context) {
         val COUNTDOWN_TITLE = stringPreferencesKey("countdown_title")
         val COUNTDOWN_EPOCH_DAY = longPreferencesKey("countdown_target_epoch_day")
         val ACTIVE_ADHKAR_INDEX = intPreferencesKey("active_adhkar_index")
+        val ACTIVE_WIDGET_KIND = stringPreferencesKey("active_widget_kind")
         val ACTIVE_CLOCK_KIND = stringPreferencesKey("active_clock_kind")
+        val ACTIVE_BATTERY_KIND = stringPreferencesKey("active_battery_kind")
+        val ACTIVE_QUOTE_KIND = stringPreferencesKey("active_quote_kind")
         val ACTIVE_ISLAMIC_KIND = stringPreferencesKey("active_islamic_kind")
         val ACTIVE_PROGRESS_KIND = stringPreferencesKey("active_progress_kind")
         val USE_24_HOUR = booleanPreferencesKey("use_24_hour")
@@ -71,7 +74,10 @@ class WidgetPreferencesRepository(private val context: Context) {
             prefs[Keys.COUNTDOWN_TITLE] = settings.countdownTitle
             prefs[Keys.COUNTDOWN_EPOCH_DAY] = settings.countdownTargetEpochDay
             prefs[Keys.ACTIVE_ADHKAR_INDEX] = settings.activeAdhkarIndex.coerceAtLeast(0)
+            prefs[Keys.ACTIVE_WIDGET_KIND] = settings.activeWidgetKind.name
             prefs[Keys.ACTIVE_CLOCK_KIND] = settings.activeClockKind.name
+            prefs[Keys.ACTIVE_BATTERY_KIND] = settings.activeBatteryKind.name
+            prefs[Keys.ACTIVE_QUOTE_KIND] = settings.activeQuoteKind.name
             prefs[Keys.ACTIVE_ISLAMIC_KIND] = settings.activeIslamicKind.name
             prefs[Keys.ACTIVE_PROGRESS_KIND] = settings.activeProgressKind.name
             prefs[Keys.USE_24_HOUR] = settings.use24HourFormat
@@ -152,9 +158,21 @@ class WidgetPreferencesRepository(private val context: Context) {
             WidgetFontStyle.valueOf(this[Keys.FONT_STYLE] ?: WidgetFontStyle.GEOMETRIC.name)
         }.getOrDefault(WidgetFontStyle.GEOMETRIC)
 
+        val activeWidgetKind = runCatching {
+            WidgetKind.valueOf(this[Keys.ACTIVE_WIDGET_KIND] ?: WidgetKind.CLOCK_BOLD.name)
+        }.getOrDefault(WidgetKind.CLOCK_BOLD)
+
         val clockKind = runCatching {
             WidgetKind.valueOf(this[Keys.ACTIVE_CLOCK_KIND] ?: WidgetKind.CLOCK_BOLD.name)
         }.getOrDefault(WidgetKind.CLOCK_BOLD)
+
+        val batteryKind = runCatching {
+            WidgetKind.valueOf(this[Keys.ACTIVE_BATTERY_KIND] ?: WidgetKind.BATTERY_STATUS.name)
+        }.getOrDefault(WidgetKind.BATTERY_STATUS)
+
+        val quoteKind = runCatching {
+            WidgetKind.valueOf(this[Keys.ACTIVE_QUOTE_KIND] ?: WidgetKind.DAILY_QUOTE.name)
+        }.getOrDefault(WidgetKind.DAILY_QUOTE)
 
         val islamicKind = runCatching {
             WidgetKind.valueOf(this[Keys.ACTIVE_ISLAMIC_KIND] ?: WidgetKind.PRAYER_TIMES.name)
@@ -177,7 +195,10 @@ class WidgetPreferencesRepository(private val context: Context) {
             countdownTargetEpochDay = this[Keys.COUNTDOWN_EPOCH_DAY]
                 ?: LocalDate.now().plusDays(45).toEpochDay(),
             activeAdhkarIndex = (this[Keys.ACTIVE_ADHKAR_INDEX] ?: 0).coerceAtLeast(0),
+            activeWidgetKind = activeWidgetKind,
             activeClockKind = clockKind,
+            activeBatteryKind = batteryKind,
+            activeQuoteKind = quoteKind,
             activeIslamicKind = islamicKind,
             activeProgressKind = progressKind,
             use24HourFormat = this[Keys.USE_24_HOUR] ?: false,

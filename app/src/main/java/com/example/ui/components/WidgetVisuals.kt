@@ -184,79 +184,44 @@ fun GlassWidgetPreview(
                 tint = tint,
                 subTint = subTint
             )
-            WidgetKind.PRAYER_TIMES,
-            WidgetKind.HIJRI_DATE,
-            WidgetKind.DAILY_ADHKAR,
-            WidgetKind.YEAR_PROGRESS,
-            WidgetKind.CUSTOM_COUNTDOWN,
-            WidgetKind.STORAGE_SYSTEM -> PhaseOneSummaryPreview(
-                kind = kind,
+            WidgetKind.PRAYER_TIMES -> PrayerTimesVisual(
+                nowTime = nowTime,
                 settings = settings,
+                tint = tint,
+                subTint = subTint
+            )
+            WidgetKind.HIJRI_DATE -> HijriDateVisual(
+                nowDate = nowDate,
+                settings = settings,
+                tint = tint,
+                subTint = subTint
+            )
+            WidgetKind.DAILY_ADHKAR -> DailyAdhkarVisual(
+                settings = settings,
+                tint = tint,
+                subTint = subTint
+            )
+            WidgetKind.YEAR_PROGRESS -> YearProgressVisual(
+                nowTime = nowTime,
+                nowDate = nowDate,
+                settings = settings,
+                tint = tint,
+                subTint = subTint
+            )
+            WidgetKind.CUSTOM_COUNTDOWN -> CustomCountdownVisual(
+                nowDate = nowDate,
+                settings = settings,
+                tint = tint,
+                subTint = subTint
+            )
+            WidgetKind.STORAGE_SYSTEM -> StorageSystemVisual(
                 battery = battery,
                 storage = storage,
+                settings = settings,
                 tint = tint,
                 subTint = subTint
             )
         }
-    }
-}
-
-@Composable
-private fun PhaseOneSummaryPreview(
-    kind: WidgetKind,
-    settings: WidgetSettings,
-    battery: BatterySnapshot,
-    storage: StorageSnapshot,
-    tint: Color,
-    subTint: Color
-) {
-    val activeFont = settings.fontStyle.toFontFamily()
-    val subtitle = when (kind) {
-        WidgetKind.PRAYER_TIMES -> "Fajr • Dhuhr • Asr • Maghrib • Isha"
-        WidgetKind.HIJRI_DATE -> "Hijri Offset: ${settings.hijriOffsetDays}d"
-        WidgetKind.DAILY_ADHKAR -> WidgetCatalog.dailyAdhkar[
-            settings.activeAdhkarIndex % WidgetCatalog.dailyAdhkar.size
-        ].arabicText
-        WidgetKind.YEAR_PROGRESS -> "Day • Month • Year Progress"
-        WidgetKind.CUSTOM_COUNTDOWN -> settings.countdownTitle.ifBlank { "Event" }
-        WidgetKind.STORAGE_SYSTEM -> String.format(
-            Locale.US,
-            "%.1f / %.0f GB • %d%% Battery",
-            storage.usedGb,
-            storage.totalGb,
-            battery.levelPercent
-        )
-        else -> kind.title
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(18.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = kind.title,
-            style = TextStyle(
-                fontFamily = activeFont,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 18.sp,
-                color = tint
-            ),
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = WidgetCatalog.formatDigits(subtitle, settings.arabicDigits),
-            style = TextStyle(
-                fontFamily = if (kind == WidgetKind.DAILY_ADHKAR) AmiriFamily else activeFont,
-                fontSize = 13.sp,
-                color = subTint
-            ),
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
