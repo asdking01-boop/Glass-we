@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Glassify",
+  "description": "Glassmorphism Home Screen Widgets configurator and Jetpack Glance widgets app",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

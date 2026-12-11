@@ -1,3 +1,41 @@
 <resources>
-    <string name="app_name">My Application</string>
+    <string name="app_name">Glassify</string>
+    <string name="brand_wordmark">GLASSIFY</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_widgets">Widgets</string>
+    <string name="nav_icons">Icons</string>
+    <string name="nav_themes">Themes</string>
+    <string name="nav_walls">Walls</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_open_menu">Open menu and settings</string>
+    <string name="cd_toggle_theme">Toggle dark or light app theme</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="cd_preview_wallpaper">Widget preview wallpaper backdrop</string>
+    <string name="cd_add_custom_photo">Pick your own wallpaper photo</string>
+
+    <!-- Glance widget metadata -->
+    <string name="widget_clock_name">Glassify Clock &amp; Date</string>
+    <string name="widget_clock_description">Minimal frosted glass analog or digital clock and date widget</string>
+    <string name="widget_battery_name">Glassify Battery Status</string>
+    <string name="widget_battery_description">Live frosted glass battery percentage, charging status, and progress bar</string>
+    <string name="widget_quote_name">Glassify Daily Quote &amp; Note</string>
+    <string name="widget_quote_description">Customizable frosted glass daily quote or personal note widget</string>
+
+    <!-- Editor labels -->
+    <string name="editor_title">Widget Studio</string>
+    <string name="editor_glass_style">Glass Style</string>
+    <string name="editor_light_glass">Light Frosted</string>
+    <string name="editor_dark_glass">Dark Frosted</string>
+    <string name="editor_opacity">Background Opacity</string>
+    <string name="editor_corner_radius">Corner Radius</string>
+    <string name="editor_tint_color">Text &amp; Icon Tint</string>
+    <string name="editor_quote_label">Custom Quote or Note</string>
+    <string name="editor_quote_hint">Write a daily mantra or short note...</string>
+    <string name="editor_save_apply">Save &amp; Apply</string>
+    <string name="editor_pin_home">Add to Home</string>
+    <string name="editor_saved_message">Saved &amp; synced to Home Screen widgets</string>
+    <string name="editor_pin_unsupported">Long-press your Home Screen to add Glassify widgets</string>
+    <string name="editor_pin_requested">Widget placement requested on Home Screen</string>
 </resources>
