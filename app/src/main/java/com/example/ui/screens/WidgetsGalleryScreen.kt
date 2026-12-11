@@ -111,18 +111,17 @@ private fun WidgetGalleryTile(
     storage: StorageSnapshot,
     onClick: () -> Unit
 ) {
-    val cardModifier = if (kind.isWide) {
-        if (kind == WidgetKind.DATE_BANNER) {
-            Modifier
-                .fillMaxWidth()
-                .height(82.dp)
-        } else {
-            Modifier
-                .fillMaxWidth()
-                .height(172.dp)
-        }
-    } else {
-        Modifier
+    val cardModifier = when {
+        kind == WidgetKind.DATE_BANNER -> Modifier
+            .fillMaxWidth()
+            .height(82.dp)
+        kind.isCompactBanner -> Modifier
+            .fillMaxWidth()
+            .height(104.dp)
+        kind.isWide -> Modifier
+            .fillMaxWidth()
+            .height(172.dp)
+        else -> Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
     }

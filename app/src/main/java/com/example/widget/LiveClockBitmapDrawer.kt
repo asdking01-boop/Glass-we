@@ -48,20 +48,50 @@ internal object LiveClockBitmapDrawer {
     ) {
         val w = surface.widthPx.toFloat()
         val h = surface.heightPx.toFloat()
-        val pad = min(w, h) * 0.10f
+        val cx = w / 2f
+        val cy = h / 2f
+        val pad = min(w, h) * 0.065f
+        val halfW = w / 2f - pad
+        val halfH = h / 2f - pad
         val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             strokeCap = Paint.Cap.ROUND
         }
 
-        val cols = 14
-        for (i in 1 until cols) {
-            val x = pad + (w - 2 * pad) * (i.toFloat() / cols)
-            val major = i == cols / 2
-            val len = if (major) pad * 0.85f else pad * 0.45f
-            tickPaint.color = withAlpha(tint, if (major) 0.85f else 0.30f)
-            tickPaint.strokeWidth = if (major) 4f else 2f
-            canvas.drawLine(x, pad * 0.65f, x, pad * 0.65f + len, tickPaint)
-            canvas.drawLine(x, h - pad * 0.65f, x, h - pad * 0.65f - len, tickPaint)
+        for (i in 0 until 60) {
+            val angle = Math.toRadians((i * 6 - 90).toDouble())
+            val dx = cos(angle).toFloat()
+            val dy = sin(angle).toFloat()
+            val tx = if (kotlin.math.abs(dx) > 1e-4f) halfW / kotlin.math.abs(dx) else Float.MAX_VALUE
+            val ty = if (kotlin.math.abs(dy) > 1e-4f) halfH / kotlin.math.abs(dy) else Float.MAX_VALUE
+            val distToEdge = min(tx, ty)
+
+            val isCardinal = i % 15 == 0
+            val isFiveMin = i % 5 == 0
+            val tickLen = when {
+                isCardinal -> min(w, h) * 0.095f
+                isFiveMin -> min(w, h) * 0.072f
+                else -> min(w, h) * 0.048f
+            }
+            tickPaint.color = withAlpha(
+                tint,
+                when {
+                    isCardinal -> 0.90f
+                    isFiveMin -> 0.58f
+                    else -> 0.28f
+                }
+            )
+            tickPaint.strokeWidth = when {
+                isCardinal -> (2.4f * surface.effectiveDensity).coerceAtLeast(3.5f)
+                isFiveMin -> (1.7f * surface.effectiveDensity).coerceAtLeast(2.4f)
+                else -> (1.1f * surface.effectiveDensity).coerceAtLeast(1.6f)
+            }
+            canvas.drawLine(
+                cx + dx * (distToEdge - tickLen),
+                cy + dy * (distToEdge - tickLen),
+                cx + dx * distToEdge,
+                cy + dy * distToEdge,
+                tickPaint
+            )
         }
     }
 

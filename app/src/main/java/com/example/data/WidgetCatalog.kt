@@ -1,6 +1,7 @@
 package com.example.data
 
 import com.example.R
+import java.time.DayOfWeek
 import java.time.LocalTime
 
 object WidgetCatalog {
@@ -86,6 +87,39 @@ object WidgetCatalog {
         "شَوَّال",
         "ذُو القَعْدَة",
         "ذُو الحِجَّة"
+    )
+
+    val obligatoryPrayers: List<PrayerSlot> = listOf(
+        PrayerSlot(nameEn = "Fajr", nameAr = "الفَجْر", time = LocalTime.of(5, 35)),
+        PrayerSlot(nameEn = "Dhuhr", nameAr = "الظُّهْر", time = LocalTime.of(12, 17)),
+        PrayerSlot(nameEn = "Asr", nameAr = "العَصْر", time = LocalTime.of(15, 32)),
+        PrayerSlot(nameEn = "Maghrib", nameAr = "المَغْرِب", time = LocalTime.of(18, 42)),
+        PrayerSlot(nameEn = "Isha", nameAr = "العِشَاء", time = LocalTime.of(20, 19))
+    )
+
+    val arabicDaysOfWeek: Map<DayOfWeek, String> = mapOf(
+        DayOfWeek.SUNDAY to "الأَحَد",
+        DayOfWeek.MONDAY to "الإِثْنَيْن",
+        DayOfWeek.TUESDAY to "الثُّلَاثَاء",
+        DayOfWeek.WEDNESDAY to "الأَرْبِعَاء",
+        DayOfWeek.THURSDAY to "الخَمِيس",
+        DayOfWeek.FRIDAY to "الجُمُعَة",
+        DayOfWeek.SATURDAY to "السَّبْت"
+    )
+
+    val gregorianMonthsAr: List<String> = listOf(
+        "يَنَايِر",
+        "فِبْرَايِر",
+        "مَارِس",
+        "أَبْرِيل",
+        "مَايُو",
+        "يُونْيُو",
+        "يُولْيُو",
+        "أَغُسْطُس",
+        "سِبْتَمْبَر",
+        "أُكْتُوبَر",
+        "نُوفَمْبَر",
+        "دِيسَمْبَر"
     )
 
     val hijriMonthsEn: List<String> = listOf(

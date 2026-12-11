@@ -84,6 +84,11 @@ internal object GlassWidgetContentDrawer {
             WidgetKind.YEAR_PROGRESS -> drawYearProgress(canvas, surface, nowTime, nowDate, settings, tint, subTint, fonts)
             WidgetKind.CUSTOM_COUNTDOWN -> drawCustomCountdown(canvas, surface, nowDate, settings, tint, subTint, fonts)
             WidgetKind.STORAGE_SYSTEM -> drawStorageSystem(canvas, surface, battery, storage, settings, tint, subTint, fonts)
+            WidgetKind.DATE_DAYS -> CalligraphyAndPrayerBitmapDrawer.drawDateDays(canvas, surface, nowDate, settings, tint, fonts)
+            WidgetKind.DATE_MONTHS -> CalligraphyAndPrayerBitmapDrawer.drawDateMonths(canvas, surface, nowDate, settings, tint, fonts)
+            WidgetKind.DATE_BANNER_DUAL -> CalligraphyAndPrayerBitmapDrawer.drawDateBannerDual(canvas, surface, nowDate, settings, tint, fonts)
+            WidgetKind.PRAYER_PAIR -> CalligraphyAndPrayerBitmapDrawer.drawPrayerPair(canvas, surface, nowTime, settings, tint, fonts)
+            WidgetKind.PRAYER_PILL -> CalligraphyAndPrayerBitmapDrawer.drawPrayerPill(canvas, surface, nowTime, settings, tint, subTint, fonts)
         }
     }
 

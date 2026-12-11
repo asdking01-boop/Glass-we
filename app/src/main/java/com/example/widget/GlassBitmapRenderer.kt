@@ -227,7 +227,7 @@ object GlassBitmapRenderer {
         storage: StorageSnapshot
     ): Bitmap {
         val fallbackW = if (kind.isWide) 310f else 176f
-        val fallbackH = if (kind == WidgetKind.DATE_BANNER) 84f else 166f
+        val fallbackH = if (kind.isCompactBanner) 96f else 166f
         val surface = computeRenderSurface(context, dpSize, fallbackW, fallbackH)
 
         val bitmap = Bitmap.createBitmap(surface.widthPx, surface.heightPx, Bitmap.Config.ARGB_8888)
@@ -409,12 +409,15 @@ object GlassBitmapRenderer {
             ?: Typeface.SANS_SERIF
         val amiri = runCatching { ResourcesCompat.getFont(context, R.font.amiri) }.getOrNull()
             ?: Typeface.SERIF
+        val arefRuqaa = runCatching { ResourcesCompat.getFont(context, R.font.aref_ruqaa) }.getOrNull()
+            ?: amiri
         return WidgetTypefaceSet(
             jakarta = jakarta,
             bebas = bebas,
             playfair = playfair,
             grotesk = grotesk,
-            amiri = amiri
+            amiri = amiri,
+            arefRuqaa = arefRuqaa
         )
     }
 }
@@ -424,7 +427,8 @@ data class WidgetTypefaceSet(
     val bebas: Typeface,
     val playfair: Typeface,
     val grotesk: Typeface,
-    val amiri: Typeface
+    val amiri: Typeface,
+    val arefRuqaa: Typeface
 ) {
     fun forStyle(style: WidgetFontStyle): Typeface = when (style) {
         WidgetFontStyle.GEOMETRIC -> jakarta

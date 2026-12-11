@@ -36,6 +36,11 @@ val AmiriFamily = FontFamily(
     Font(R.font.amiri, FontWeight.Bold)
 )
 
+val ArefRuqaaFamily = FontFamily(
+    Font(R.font.aref_ruqaa, FontWeight.Normal),
+    Font(R.font.aref_ruqaa, FontWeight.Bold)
+)
+
 fun com.example.data.WidgetFontStyle.toFontFamily(): FontFamily = when (this) {
     com.example.data.WidgetFontStyle.GEOMETRIC -> PlusJakartaSansFamily
     com.example.data.WidgetFontStyle.CONDENSED -> BebasNeueFamily

@@ -242,6 +242,9 @@ fun WidgetEditorScreen(
                         kind == WidgetKind.DATE_BANNER -> Modifier
                             .fillMaxWidth(0.88f)
                             .height(78.dp)
+                        kind.isCompactBanner -> Modifier
+                            .fillMaxWidth(0.92f)
+                            .height(104.dp)
                         kind.isWide -> Modifier
                             .fillMaxWidth(0.90f)
                             .height(172.dp)
@@ -819,7 +822,11 @@ fun WidgetEditorScreen(
                             singleLine = true
                         )
                     }
-                } else if (kind.glanceTarget == GlanceTarget.CLOCK || kind == WidgetKind.PRAYER_TIMES) {
+                } else if (kind.glanceTarget == GlanceTarget.CLOCK ||
+                    kind == WidgetKind.PRAYER_TIMES ||
+                    kind == WidgetKind.PRAYER_PAIR ||
+                    kind == WidgetKind.PRAYER_PILL
+                ) {
                     Spacer(modifier = Modifier.height(14.dp))
                     EditorControlCard(isDarkApp = isDarkApp) {
                         Row(

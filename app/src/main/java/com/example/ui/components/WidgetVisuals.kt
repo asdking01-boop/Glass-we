@@ -221,6 +221,32 @@ fun GlassWidgetPreview(
                 tint = tint,
                 subTint = subTint
             )
+            WidgetKind.DATE_DAYS -> DateDaysVisual(
+                nowDate = nowDate,
+                settings = settings,
+                tint = tint
+            )
+            WidgetKind.DATE_MONTHS -> DateMonthsVisual(
+                nowDate = nowDate,
+                settings = settings,
+                tint = tint
+            )
+            WidgetKind.DATE_BANNER_DUAL -> DateBannerDualVisual(
+                nowDate = nowDate,
+                settings = settings,
+                tint = tint
+            )
+            WidgetKind.PRAYER_PAIR -> PrayerPairVisual(
+                nowTime = nowTime,
+                settings = settings,
+                tint = tint
+            )
+            WidgetKind.PRAYER_PILL -> PrayerPillVisual(
+                nowTime = nowTime,
+                settings = settings,
+                tint = tint,
+                subTint = subTint
+            )
         }
     }
 }
@@ -432,43 +458,56 @@ private fun ClockWideVisual(
     val hourStr = String.format(Locale.US, "%02d", if (nowTime.hour % 12 == 0) 12 else nowTime.hour % 12)
     val minStr = String.format(Locale.US, "%02d", nowTime.minute)
 
-    Box(modifier = Modifier.fillMaxSize().padding(14.dp)) {
-        // Perimeter tick ring + central hands matching Clock Wide screenshot
+    Box(modifier = Modifier.fillMaxSize().padding(10.dp)) {
+        // 4-side radial perimeter tick ring + central hands matching Clock Wide screenshot
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
             val cx = w / 2f
             val cy = h / 2f
+            val halfW = w / 2f - 4f
+            val halfH = h / 2f - 4f
 
-            // Top and bottom horizontal ticks
-            val cols = 14
-            for (i in 1 until cols) {
-                val x = w * (i.toFloat() / cols)
-                val major = i == cols / 2
-                val len = if (major) 18f else 10f
+            for (i in 0 until 60) {
+                val angle = Math.toRadians((i * 6 - 90).toDouble())
+                val dx = cos(angle).toFloat()
+                val dy = sin(angle).toFloat()
+                val tx = if (kotlin.math.abs(dx) > 1e-4f) halfW / kotlin.math.abs(dx) else Float.MAX_VALUE
+                val ty = if (kotlin.math.abs(dy) > 1e-4f) halfH / kotlin.math.abs(dy) else Float.MAX_VALUE
+                val distToEdge = min(tx, ty)
+
+                val isCardinal = i % 15 == 0
+                val isFiveMin = i % 5 == 0
+                val tickLen = when {
+                    isCardinal -> 18f
+                    isFiveMin -> 14f
+                    else -> 9f
+                }
+                val outerX = cx + dx * distToEdge
+                val outerY = cy + dy * distToEdge
+                val innerX = cx + dx * (distToEdge - tickLen)
+                val innerY = cy + dy * (distToEdge - tickLen)
+
                 drawLine(
-                    color = tint.copy(alpha = if (major) 0.85f else 0.28f),
-                    start = Offset(x, 0f),
-                    end = Offset(x, len),
-                    strokeWidth = if (major) 4f else 2f,
-                    cap = StrokeCap.Round
-                )
-                drawLine(
-                    color = tint.copy(alpha = if (major) 0.85f else 0.28f),
-                    start = Offset(x, h),
-                    end = Offset(x, h - len),
-                    strokeWidth = if (major) 4f else 2f,
+                    color = tint.copy(alpha = when {
+                        isCardinal -> 0.90f
+                        isFiveMin -> 0.58f
+                        else -> 0.28f
+                    }),
+                    start = Offset(innerX, innerY),
+                    end = Offset(outerX, outerY),
+                    strokeWidth = if (isCardinal) 3.6f else if (isFiveMin) 2.6f else 1.8f,
                     cap = StrokeCap.Round
                 )
             }
 
-            drawGlassClockHands(cx, cy, min(w, h) * 0.44f, nowTime, tint)
+            drawGlassClockHands(cx, cy, min(w, h) * 0.42f, nowTime, tint)
         }
 
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 34.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -477,7 +516,7 @@ private fun ClockWideVisual(
                 style = TextStyle(
                     fontFamily = BebasNeueFamily,
                     fontSize = 54.sp,
-                    color = tint.copy(alpha = 0.40f)
+                    color = tint.copy(alpha = 0.34f)
                 )
             )
             Text(
@@ -485,7 +524,7 @@ private fun ClockWideVisual(
                 style = TextStyle(
                     fontFamily = BebasNeueFamily,
                     fontSize = 54.sp,
-                    color = tint.copy(alpha = 0.40f)
+                    color = tint.copy(alpha = 0.34f)
                 )
             )
         }

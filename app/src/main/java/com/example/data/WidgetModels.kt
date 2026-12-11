@@ -222,7 +222,48 @@ enum class WidgetKind(
         isNew = false,
         categories = setOf(WidgetCategory.ALL, WidgetCategory.POPULAR),
         glanceTarget = GlanceTarget.QUOTE
-    )
+    ),
+    DATE_DAYS(
+        title = "Date Days",
+        isWide = false,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.DATE, WidgetCategory.ISLAMIC),
+        glanceTarget = GlanceTarget.CLOCK
+    ),
+    DATE_MONTHS(
+        title = "Date Months",
+        isWide = false,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.DATE, WidgetCategory.ISLAMIC),
+        glanceTarget = GlanceTarget.CLOCK
+    ),
+    DATE_BANNER_DUAL(
+        title = "Date Banner Dual",
+        isWide = true,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.ISLAMIC, WidgetCategory.DATE),
+        glanceTarget = GlanceTarget.ISLAMIC
+    ),
+    PRAYER_PAIR(
+        title = "Prayer Pair",
+        isWide = true,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.ISLAMIC),
+        glanceTarget = GlanceTarget.ISLAMIC
+    ),
+    PRAYER_PILL(
+        title = "Prayer Pill",
+        isWide = true,
+        isNew = true,
+        categories = setOf(WidgetCategory.POPULAR, WidgetCategory.ALL, WidgetCategory.NEW, WidgetCategory.ISLAMIC),
+        glanceTarget = GlanceTarget.ISLAMIC
+    );
+
+    val isCompactBanner: Boolean
+        get() = this == DATE_BANNER ||
+            this == DATE_BANNER_DUAL ||
+            this == PRAYER_PAIR ||
+            this == PRAYER_PILL
 }
 
 data class WidgetSettings(
